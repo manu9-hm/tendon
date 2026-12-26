@@ -1,0 +1,8 @@
+line-length = 120
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905", "E731"]
+[lint.per-file-ignores]
+"tests/*" = ["E402"]
+"scripts/*" = ["E402"]
+"python/tendon_ai/camera.py" = ["E402"]

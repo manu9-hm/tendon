@@ -1,0 +1,41 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  core:
+    name: core (${{ matrix.sanitizer || 'release' }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: ["", "address,undefined", thread]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libgtest-dev ninja-build
+      - run: cmake -S . -B build -G Ninja -DTENDON_SIM=OFF -DTENDON_SANITIZE="${{ matrix.sanitizer }}"
+      - run: cmake --build build
+      # ThreadSanitizer cannot map its memory with the address randomisation of newer kernels
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: ctest --test-dir build --output-on-failure
+  simulation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libgtest-dev ninja-build libegl1 libegl-mesa0
+      - run: pip install -r requirements.txt pytest ruff
+      - run: scripts/fetch_robot.sh
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: python -m pytest -v
+      - run: ruff check python tests scripts
+  ros2:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y libeigen3-dev ninja-build python3-pip procps
+      - run: pip install --break-system-packages mujoco==4.2.0
+      - run: scripts/fetch_robot.sh
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - shell: bash
+        run: source /opt/ros/jazzy/setup.bash && scripts/check_ros2.sh

@@ -1,0 +1,48 @@
+<mujoco model="cell">
+  <include file="panda/panda.xml"/>
+  <compiler angle="radian" meshdir="panda/assets" autolimits="true"/>
+  <option timestep="0.001" cone="elliptic" impratio="10"/>
+  <visual>
+    <headlight diffuse="0.45 0.45 0.45" ambient="0.35 0.35 0.35" specular="0 0 0"/>
+    <global offwidth="1280" offheight="960"/>
+    <quality shadowsize="2048"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.86 0.89 0.92" rgb2="0.70 0.75 0.80" width="64" height="384"/>
+    <texture name="floor" type="2d" builtin="checker" rgb1="0.62 0.65 0.68" rgb2="0.57 0.60 0.63" width="256" height="256"/>
+    <material name="floor" texture="floor" texrepeat="8 8" texuniform="true"/>
+    <texture name="belt" type="2d" builtin="checker" rgb1="0.17 0.18 0.20" rgb2="0.22 0.23 0.25" width="128" height="128"/>
+    <material name="belt" texture="belt" texrepeat="4 4" texuniform="true"/>
+    <material name="steel" rgba="0.55 0.58 0.62 1"/>
+    <material name="part" rgba="0.93 0.42 0.10 1"/>
+    <material name="bin" rgba="0.13 0.42 0.62 1"/>
+  </asset>
+  <worldbody>
+    <light pos="0.9 -0.6 2.2" dir="-0.2 0.3 -1" diffuse="0.55 0.55 0.55"/>
+    <geom name="floor" type="plane" size="4 4 0.1" material="floor"/>
+    <!-- The policy sees only this camera. It faces the robot from across the belt. -->
+    <camera name="policy" pos="1.20 0.02 0.85" xyaxes="0 1 0 -0.65 0 0.73" fovy="39"/>
+    <camera name="demo" pos="1.50 -1.00 0.95" xyaxes="0.66 0.75 0 -0.33 0.29 0.90" fovy="42"/>
+
+    <!-- A long slab that slides along y. Only a stretch of it is ever near the arm. -->
+    <body name="belt" pos="0.55 -0.6 0.09">
+      <joint name="belt" type="slide" axis="0 1 0"/>
+      <geom type="box" size="0.13 2.5 0.01" material="belt" mass="100" friction="1 0.01 0.001"/>
+    </body>
+    <geom type="box" size="0.012 3 0.045" pos="0.695 0 0.055" material="steel"/>
+    <geom type="box" size="0.012 3 0.045" pos="0.405 0 0.055" material="steel"/>
+
+    <body name="part" pos="0.55 -0.25 0.121">
+      <freejoint name="part"/>
+      <geom name="part" type="box" size="0.02 0.02 0.02" mass="0.08" material="part" friction="1.2 0.02 0.001" condim="4"/>
+    </body>
+
+    <body name="bin" pos="0.27 0.40 0">
+      <geom type="box" size="0.09 0.09 0.005" pos="0 0 0.005" material="bin"/>
+      <geom type="box" size="0.005 0.09 0.05" pos="0.09 0 0.05" material="bin"/>
+      <geom type="box" size="0.005 0.09 0.05" pos="-0.09 0 0.05" material="bin"/>
+      <geom type="box" size="0.09 0.005 0.05" pos="0 0.09 0.05" material="bin"/>
+      <geom type="box" size="0.09 0.005 0.05" pos="0 -0.09 0.05" material="bin"/>
+    </body>
+  </worldbody>
+</mujoco>

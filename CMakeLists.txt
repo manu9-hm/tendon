@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.22)
+project(tendon CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+option(TENDON_SIM "Build the MuJoCo simulation, robot_node and benchmarks" ON)
+set(TENDON_SANITIZE "" CACHE STRING "address,undefined or thread")
+
+find_package(Eigen3 REQUIRED)
+find_package(Threads REQUIRED)
+
+# The controller library: no simulator, no sockets, no threads. This is what would run on a robot.
+add_library(tendon STATIC src/protocol.cpp src/chunk_player.cpp src/kinematics.cpp src/controller.cpp)
+target_include_directories(tendon PUBLIC include)
+target_link_libraries(tendon PUBLIC Eigen3::Eigen Threads::Threads)
+target_compile_options(tendon PUBLIC -Wall -Wextra)
+if(TENDON_SANITIZE)
+  target_compile_options(tendon PUBLIC -fsanitize=${TENDON_SANITIZE} -fno-omit-frame-pointer -g)
+  target_link_options(tendon PUBLIC -fsanitize=${TENDON_SANITIZE})
+endif()
+
+if(TENDON_SIM)
+  # MuJoCo's C library and headers come with the Python package: pip install mujoco
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(COMMAND ${Python3_EXECUTABLE} -c
+    "import importlib.util as u, os; print(os.path.dirname(u.find_spec('mujoco').origin))"
+    OUTPUT_VARIABLE MUJOCO_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  file(GLOB MUJOCO_LIB "${MUJOCO_DIR}/libmujoco.so.*")
+  add_library(tendon_sim SHARED src/sim.cpp src/engine_api.cpp)
+  target_include_directories(tendon_sim SYSTEM PUBLIC "${MUJOCO_DIR}/include")
+  target_link_libraries(tendon_sim PUBLIC tendon "${MUJOCO_LIB}")
+  set_target_properties(tendon_sim PROPERTIES BUILD_RPATH "${MUJOCO_DIR}")
+  foreach(app robot_node loop_bench)
+    add_executable(${app} apps/${app}.cpp)
+    target_link_libraries(${app} PRIVATE tendon_sim)
+    set_target_properties(${app} PROPERTIES BUILD_RPATH "${MUJOCO_DIR};$ORIGIN")
+  endforeach()
+endif()
+
+enable_testing()
+find_package(GTest)
+if(GTest_FOUND)
+  add_executable(core_tests tests/core_tests.cpp)
+  target_link_libraries(core_tests PRIVATE tendon GTest::gtest_main)
+  add_test(NAME core COMMAND core_tests)
+endif()

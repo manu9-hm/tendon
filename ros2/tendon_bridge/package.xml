@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tendon_bridge</name>
+  <version>0.1.0</version>
+  <description>Shows a Tendon robot to ROS 2: joint states out, stop and resume services in.</description>
+  <maintainer email="hmanu0396@gmail.com">Hari Jyothi Manohar</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_srvs</depend>
+  <build_depend>eigen</build_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
