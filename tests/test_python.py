@@ -1,6 +1,7 @@
 """Checks the Python side against the C++ side and the simulator. Run from the repo root: pytest"""
 
 import json
+import os
 import signal
 import socket
 import subprocess
@@ -13,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
+os.environ.setdefault("MUJOCO_GL", "egl")  # before anything imports mujoco
 
 from tendon_ai import protocol
 from tendon_ai.engine import BLENDED, HOLD, STOPPED, TRACK, Engine
@@ -93,8 +95,9 @@ def test_intent_follows_the_plan_that_is_active_at_each_moment():
     i = sender.intent(0.25, [0, 0, 0], [0, 0, 0], last_chunk=1)
     assert i.at(0)[0] == pytest.approx(0.005)  # still on the slow plan
     assert i.start_pos[0] == pytest.approx(0.075)  # on the fast one by 0.45
-    # At 0.4 plan 2 should be playing. The robot still reports plan 1, so plan 2 was lost.
-    assert sender.intent(0.4, [0, 0, 0], [0, 0, 0], last_chunk=1).start_pos[0] == pytest.approx(0.04)
+    # Plan 2 should start at 0.3. Not reported yet at 0.3: that is normal. Still not at 0.45: lost.
+    assert sender.intent(0.3, [0, 0, 0], [0, 0, 0], last_chunk=1).start_pos[0] == pytest.approx(0.1)
+    assert sender.intent(0.45, [0, 0, 0], [0, 0, 0], last_chunk=1).start_pos[0] == pytest.approx(0.045)
 
 
 @pytest.mark.parametrize("delay", [0, 200, 400])

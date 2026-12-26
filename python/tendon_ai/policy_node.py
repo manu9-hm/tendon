@@ -26,6 +26,7 @@ class Robot:
         self.sock.settimeout(0.5)
         self.address = address
         self.state = None
+        self.receipts = {}  # plan number -> robot time of the first state that reports it
         self.scenes = collections.deque(maxlen=32)
         self.send(protocol.encode_command(0, protocol.HELLO))  # replies come back to this socket
 
@@ -44,6 +45,7 @@ class Robot:
                 message = protocol.decode(data)
                 if isinstance(message, protocol.State):
                     self.state = message
+                    self.receipts.setdefault(message.last_chunk, message.time_ns / 1e9)
                 elif isinstance(message, protocol.SimMirror):
                     self.scenes.append(message)
                 data = self.sock.recv(2048)
@@ -77,9 +79,11 @@ def main():
         s, scene = robot.state, robot.scenes[-1]
         now = s.time_ns / 1e9
         # Camera frame to "robot has the plan", measured entirely on the robot's clock.
-        for seq in [q for q in sent_at if q <= s.last_chunk]:
-            delays.append(now - sent_at.pop(seq))
-            tail.append(delays[-1])
+        for seq, arrived in robot.receipts.items():
+            if seq in sent_at:
+                delays.append(arrived - sent_at.pop(seq))
+                tail.append(delays[-1])
+        robot.receipts = {s.last_chunk: robot.receipts.get(s.last_chunk, now)}
         if args.lead is not None:
             sender.lead = args.lead / 1000
         elif len(delays) >= 5:

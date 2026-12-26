@@ -10,6 +10,8 @@ import numpy as np
 
 from . import protocol
 
+RECEIPT_WAIT = 0.1  # seconds
+
 
 @dataclass
 class Plan:
@@ -64,9 +66,10 @@ class Sender:
     sent: list[Plan] = field(default_factory=list)
 
     def intent(self, now: float, pos, vel, last_chunk: int) -> Intent:
-        # The robot reports the newest plan it has. A later one that should have started by now and
-        # still is not reported was lost on the way.
-        alive = [p for p in self.sent if p.seq <= last_chunk or p.start > now]
+        # The robot reports the newest plan it has. A later one that should have started a while ago
+        # and still is not reported was lost on the way. The wait covers the report's own trip: without
+        # it, a plan that arrives just in time looks lost.
+        alive = [p for p in self.sent if p.seq <= last_chunk or p.start + RECEIPT_WAIT > now]
         return Intent(now, self.lead, pos, vel, alive)
 
     def pack(self, now: float, dt: float, actions: np.ndarray) -> bytes:

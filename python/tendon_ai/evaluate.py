@@ -6,6 +6,8 @@ Everything runs on the virtual clock with fixed seeds, so the table is the same 
 
 import argparse
 import json
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -42,27 +44,33 @@ def measure(engine, drive, camera, episodes, delay, jitter, loss, plan_ahead):
     }
 
 
+def one(job):
+    """One row of the table. Runs in its own process."""
+    name, driver, (delay, jitter, loss), episodes = job
+    mode, ahead = METHODS[name]
+    if driver == "policy":
+        policy, camera = Policy(), Camera()
+
+        def drive(images, intent, status, setup):
+            return policy.plan(*images, intent, status.grip)
+    else:
+        drive, camera = teacher, None
+    result = measure(Engine(mode), drive, camera, episodes, delay, jitter, loss, ahead)
+    return dict(method=name, driver=driver, delay_ms=delay, jitter_ms=jitter, loss=loss, **result)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--episodes", type=int, default=100)
     p.add_argument("--driver", choices=["policy", "teacher"], default="policy")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
-    if args.driver == "policy":
-        policy, camera = Policy(threads=2), Camera()
-
-        def drive(images, intent, status, setup):
-            return policy.plan(*images, intent, status.grip)
-    else:
-        drive, camera = teacher, None
     conditions = [(d, 0, 0.0) for d in (0, 50, 100, 200, 300, 400)]
-    conditions += [(100, 100, 0.0), (100, 100, 0.1), (100, 100, 0.2), (100, 100, 0.4)]
+    conditions += [(100, 100, loss) for loss in (0.0, 0.1, 0.2, 0.4)]
+    jobs = [(name, args.driver, c, args.episodes) for name in METHODS for c in conditions]
     rows = []
-    for name, (mode, ahead) in METHODS.items():
-        engine = Engine(mode)
-        for delay, jitter, loss in conditions:
-            row = dict(method=name, driver=args.driver, delay_ms=delay, jitter_ms=jitter, loss=loss,
-                       **measure(engine, drive, camera, args.episodes, delay, jitter, loss, ahead))  # fmt: skip
+    with ProcessPoolExecutor(mp_context=get_context("spawn")) as pool:
+        for row in pool.map(one, jobs):
             rows.append(row)
             print(json.dumps(row), flush=True)
     if args.out:

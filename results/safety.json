@@ -1,0 +1,26 @@
+{
+  "stop command": {
+    "trials": 288,
+    "mean_speed_m_s": 0.5,
+    "still_after_ms": {
+      "median": 211,
+      "worst": 266
+    },
+    "travel_mm": {
+      "median": 45.0,
+      "worst": 60.0
+    }
+  },
+  "ai dies": {
+    "trials": 288,
+    "mean_speed_m_s": 0.5,
+    "still_after_ms": {
+      "median": 934,
+      "worst": 1010
+    },
+    "travel_mm": {
+      "median": 329.0,
+      "worst": 539.7
+    }
+  }
+}

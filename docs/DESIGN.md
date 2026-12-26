@@ -52,7 +52,8 @@ send thread, 50 Hz   <- triple buffer <- state
 
 **The control thread never waits for another thread.** Plans and state cross between threads in a triple
 buffer: three slots and one atomic swap. With a mutex, the network thread could be paused by Linux while
-holding the lock, and the arm would wait for it.
+holding the lock, and the arm would wait for it. (In the benchmark this made no measurable difference;
+real-time priority did. It removes a rare worst case, not an average cost.)
 
 **It never allocates memory.** All matrices have a fixed size. A test replaces `malloc` with a counting
 version and fails if the loop calls it.

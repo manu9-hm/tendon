@@ -1,0 +1,47 @@
+[
+  {
+    "round": 0,
+    "driver": "teacher",
+    "driver_success": 0.994,
+    "samples": 9896,
+    "loss": 0.1375,
+    "test_success": 0.575,
+    "minutes": 5.5
+  },
+  {
+    "round": 1,
+    "driver": "policy",
+    "driver_success": 0.525,
+    "samples": 17021,
+    "loss": 0.1776,
+    "test_success": 0.625,
+    "minutes": 10.7
+  },
+  {
+    "round": 2,
+    "driver": "policy",
+    "driver_success": 0.506,
+    "samples": 24265,
+    "loss": 0.1894,
+    "test_success": 0.825,
+    "minutes": 15.4
+  },
+  {
+    "round": 3,
+    "driver": "policy",
+    "driver_success": 0.681,
+    "samples": 30852,
+    "loss": 0.1691,
+    "test_success": 0.95,
+    "minutes": 20.3
+  },
+  {
+    "round": 4,
+    "driver": "policy",
+    "driver_success": 0.85,
+    "samples": 36708,
+    "loss": 0.0881,
+    "test_success": 1.0,
+    "minutes": 36.7
+  }
+]
